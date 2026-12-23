@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Comment Moderation</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    h1 { font-size: 1.4rem; margin: 0 0 1rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    input[type="password"] { flex: 1; min-width: 220px; padding: 0.5rem 0.6rem; border: 1px solid #a1a1aa; border-radius: 4px; font: inherit; }
+    button { padding: 0.45rem 0.9rem; border: 1px solid #a1a1aa; border-radius: 4px; background: transparent; cursor: pointer; font: inherit; }
+    button:hover { background: rgba(128, 128, 128, 0.15); }
+    button.primary { background: #18181b; border-color: #18181b; color: #fff; }
+    button.primary:hover { background: #3f3f46; }
+    button.danger { color: #b91c1c; border-color: #b91c1c; }
+    button.danger:hover { background: rgba(185, 28, 28, 0.1); }
+    .tabs { margin: 1.25rem 0 0.75rem; gap: 0.25rem; }
+    .tabs button[aria-pressed="true"] { background: #18181b; border-color: #18181b; color: #fff; }
+    .status { font-size: 0.9rem; min-height: 1.4em; }
+    .status.error { color: #b91c1c; }
+    .comment { border: 1px solid #d4d4d8; border-radius: 6px; padding: 0.9rem 1rem; margin-bottom: 0.75rem; }
+    .meta { font-size: 0.85rem; opacity: 0.75; margin-bottom: 0.4rem; }
+    .body { white-space: pre-wrap; margin: 0 0 0.7rem; }
+    .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .empty { opacity: 0.7; font-style: italic; }
+    .badge { display: inline-block; font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; margin-left: 0.4rem; }
+  </style>
+</head>
+<body>
+  <h1>Comment Moderation</h1>
+
+  <div class="row">
+    <input id="token" type="password" placeholder="Admin token (ADMIN_TOKEN)" autocomplete="off" />
+    <button id="save-token" class="primary">Save</button>
+    <button id="clear-token">Forget</button>
+  </div>
+
+  <div class="row tabs" role="group" aria-label="Filter by status">
+    <button data-status="pending" aria-pressed="true">Pending</button>
+    <button data-status="approved" aria-pressed="false">Approved</button>
+    <button data-status="spam" aria-pressed="false">Spam</button>
+    <button id="refresh">Refresh</button>
+  </div>
+
+  <p id="status" class="status" aria-live="polite"></p>
+  <div id="list"></div>
+
+  <script>
+    (() => {
+      const tokenInput = document.getElementById("token");
+      const statusEl = document.getElementById("status");
+      const listEl = document.getElementById("list");
+      const tabButtons = Array.from(document.querySelectorAll("[data-status]"));
+
+      let currentStatus = "pending";
+
+      tokenInput.value = sessionStorage.getItem("admin_token") || "";
+
+      function getToken() {
+        return tokenInput.value.trim();
+      }
+
+      function setStatus(message, isError = false) {
+        statusEl.textContent = message;
+        statusEl.classList.toggle("error", isError);
+      }
+
+      function authHeaders() {
+        return { Authorization: `Bearer ${getToken()}` };
+      }
+
+      async function request(path, options = {}) {
+        const res = await fetch(path, {
+          ...options,
+          headers: {
+            ...(options.body ? { "Content-Type": "application/json" } : {}),
+            ...authHeaders(),
+            ...(options.headers || {}),
+          },
+        });
+        let data = null;
+        try { data = await res.json(); } catch { /* non-JSON response */ }
+        if (!res.ok) {
+          const message = (data && data.error) || `Request failed (${res.status}).`;
+          throw new Error(message);
+        }
+        return data;
+      }
+
+      function makeButton(label, onClick, className = "") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = label;
+        if (className) btn.className = className;
+        btn.addEventListener("click", onClick);
+        return btn;
+      }
+
+      async function updateStatus(id, status) {
+        try {
+          await request(`/api/admin/comments/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ status }),
+          });
+          setStatus(`Comment #${id} marked ${status}.`);
+          await loadComments();
+        } catch (err) {
+          setStatus(err.message, true);
+        }
+      }
+
+      async function removeComment(id) {
+        if (!confirm(`Delete comment #${id} permanently?`)) return;
+        try {
+          await request(`/api/admin/comments/${id}`, { method: "DELETE" });
+          setStatus(`Comment #${id} deleted.`);
+          await loadComments();
+        } catch (err) {
+          setStatus(err.message, true);
+        }
+      }
+
+      function renderComment(item) {
+        const article = document.createElement("article");
+        article.className = "comment";
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const date = new Date(item.created_at * 1000).toLocaleString();
+        meta.textContent = `#${item.id} · ${item.author_name} · ${date} · ${item.page_slug}`;
+        if (item.parent_id) {
+          const reply = document.createElement("span");
+          reply.className = "badge";
+          reply.textContent = `reply to #${item.parent_id}`;
+          meta.appendChild(reply);
+        }
+
+        const body = document.createElement("p");
+        body.className = "body";
+        body.textContent = item.body;
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        if (item.status !== "approved") {
+          actions.appendChild(makeButton("Approve", () => updateStatus(item.id, "approved"), "primary"));
+        }
+        if (item.status !== "pending") {
+          actions.appendChild(makeButton("Pending", () => updateStatus(item.id, "pending")));
+        }
+        if (item.status !== "spam") {
+          actions.appendChild(makeButton("Spam", () => updateStatus(item.id, "spam")));
+        }
+        actions.appendChild(makeButton("Delete", () => removeComment(item.id), "danger"));
+
+        article.append(meta, body, actions);
+        return article;
+      }
+
+      async function loadComments() {
+        if (!getToken()) {
+          listEl.replaceChildren();
+          setStatus("Enter your admin token to load comments.", true);
+          return;
+        }
+        setStatus("Loading...");
+        try {
+          const data = await request(`/api/admin/comments?status=${encodeURIComponent(currentStatus)}`);
+          listEl.replaceChildren();
+          const comments = data.comments || [];
+          if (!comments.length) {
+            const empty = document.createElement("p");
+            empty.className = "empty";
+            empty.textContent = `No ${currentStatus} comments.`;
+            listEl.appendChild(empty);
+          } else {
+            for (const item of comments) listEl.appendChild(renderComment(item));
+          }
+          setStatus(`${comments.length} ${currentStatus} comment${comments.length === 1 ? "" : "s"}.`);
+        } catch (err) {
+          listEl.replaceChildren();
+          const message = err.message === "Unauthorized."
+            ? "Invalid or missing admin token."
+            : err.message;
+          setStatus(message, true);
+        }
+      }
+
+      document.getElementById("save-token").addEventListener("click", () => {
+        sessionStorage.setItem("admin_token", getToken());
+        loadComments();
+      });
+
+      document.getElementById("clear-token").addEventListener("click", () => {
+        sessionStorage.removeItem("admin_token");
+        tokenInput.value = "";
+        listEl.replaceChildren();
+        setStatus("Token cleared.");
+      });
+
+      document.getElementById("refresh").addEventListener("click", loadComments);
+
+      for (const btn of tabButtons) {
+        btn.addEventListener("click", () => {
+          currentStatus = btn.dataset.status;
+          for (const other of tabButtons) {
+            other.setAttribute("aria-pressed", String(other === btn));
+          }
+          loadComments();
+        });
+      }
+
+      if (getToken()) loadComments();
+      else setStatus("Enter your admin token to load comments.", true);
+    })();
+  </script>
+</body>
+</html>
