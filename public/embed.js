@@ -41,9 +41,10 @@
   const emailInput = document.createElement("input");
   emailInput.className = "cf-comments-input";
   emailInput.type = "email";
-  emailInput.placeholder = "Email (optional, never published)";
+  emailInput.placeholder = "Email (never published)";
   emailInput.maxLength = 254;
   emailInput.autocomplete = "email";
+  emailInput.required = true;
 
   const bodyInput = document.createElement("textarea");
   bodyInput.className = "cf-comments-input";

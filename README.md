@@ -49,17 +49,17 @@ npx wrangler secret put ADMIN_TOKEN
 
 ## Comment fields and privacy
 
-A comment has `page_slug`, `author_name`, an optional `author_email`, `body`,
+A comment has `page_slug`, `author_name`, `author_email`, `body`,
 `status` and `created_at`.
 
-- `author_email` is **optional** and **never shown publicly**: the public
+- `author_email` is **required** when submitting a comment, and **never shown publicly**: the public
   `GET /api/comments` response only returns `id`, `parent_id`, `author_name`,
   `body` and `created_at`.
 - It is stored for the site owner only (e.g. to reply to a commenter or contact
   them about moderation), and is visible in the admin UI and the
   bearer-protected `GET /api/admin/comments` response.
-- It is validated as a basic address (max 254 chars) and stored as `NULL` when
-  left empty.
+- It is validated as a basic address (max 254 chars). Comments created before
+  the field was introduced may have it as `NULL`.
 
 ## Admin API
 

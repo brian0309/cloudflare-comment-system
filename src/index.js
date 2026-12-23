@@ -122,8 +122,8 @@ export default {
       if (!slug || slug.length > 200 || !author || author.length > 80 || !body || body.length > 2000) {
         return jsonResponse({ error: "One or more fields are missing or exceed length limits." }, 400, cors);
       }
-      if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
-        return jsonResponse({ error: "Invalid email address." }, 400, cors);
+      if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return jsonResponse({ error: "A valid email address is required." }, 400, cors);
       }
       if (!token || token.length > 2048) {
         return jsonResponse({ error: "Verification token is missing or invalid." }, 400, cors);
