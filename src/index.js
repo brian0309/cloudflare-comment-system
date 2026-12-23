@@ -63,6 +63,17 @@ export default {
       return new Response(null, { status: 204, headers: cors });
     }
 
+    // Throttle admin endpoints to slow down token brute-forcing
+    if (url.pathname.startsWith("/api/admin/")) {
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (env.ADMIN_LIMITER) {
+        const { success } = await env.ADMIN_LIMITER.limit({ key: ip });
+        if (!success) {
+          return jsonResponse({ error: "Too many requests. Please try again later." }, 429, cors);
+        }
+      }
+    }
+
     // Public: Fetch approved comments for a page
     if (url.pathname === "/api/comments" && request.method === "GET") {
       const slug = (url.searchParams.get("slug") || "").trim();
