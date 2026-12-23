@@ -114,12 +114,16 @@ export default {
 
       const slug = String(payload.page_slug || "").trim();
       const author = String(payload.author_name || "").trim();
+      const email = String(payload.author_email || "").trim();
       const body = String(payload.body || "").trim();
       const token = String(payload.turnstile_token || "").trim();
       const parentId = payload.parent_id ? Number(payload.parent_id) : null;
 
       if (!slug || slug.length > 200 || !author || author.length > 80 || !body || body.length > 2000) {
         return jsonResponse({ error: "One or more fields are missing or exceed length limits." }, 400, cors);
+      }
+      if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+        return jsonResponse({ error: "Invalid email address." }, 400, cors);
       }
       if (!token || token.length > 2048) {
         return jsonResponse({ error: "Verification token is missing or invalid." }, 400, cors);
@@ -137,10 +141,10 @@ export default {
       const createdAt = Math.floor(Date.now() / 1000);
 
       const result = await env.DB.prepare(
-        `INSERT INTO comments (page_slug, parent_id, author_name, body, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`
+        `INSERT INTO comments (page_slug, parent_id, author_name, author_email, body, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
-        .bind(slug, parentId, author, body, status, createdAt)
+        .bind(slug, parentId, author, email || null, body, status, createdAt)
         .run();
 
       return jsonResponse({ id: result.meta.last_row_id, status }, 201, cors);
@@ -161,7 +165,7 @@ export default {
       const limitRaw = Number(url.searchParams.get("limit") || 50);
       const limit = Number.isInteger(limitRaw) ? Math.min(Math.max(limitRaw, 1), 100) : 50;
 
-      let sql = `SELECT id, page_slug, parent_id, author_name, body, status, created_at
+      let sql = `SELECT id, page_slug, parent_id, author_name, author_email, body, status, created_at
                  FROM comments WHERE status = ?`;
       const params = [statusFilter];
 

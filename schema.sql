@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS comments (
   page_slug TEXT NOT NULL,
   parent_id INTEGER,
   author_name TEXT NOT NULL,
+  author_email TEXT,
   body TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'approved', 'spam')),

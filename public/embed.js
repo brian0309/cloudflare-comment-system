@@ -38,6 +38,13 @@
   nameInput.maxLength = 80;
   nameInput.required = true;
 
+  const emailInput = document.createElement("input");
+  emailInput.className = "cf-comments-input";
+  emailInput.type = "email";
+  emailInput.placeholder = "Email (optional, never published)";
+  emailInput.maxLength = 254;
+  emailInput.autocomplete = "email";
+
   const bodyInput = document.createElement("textarea");
   bodyInput.className = "cf-comments-input";
   bodyInput.placeholder = "Write a comment...";
@@ -54,7 +61,7 @@
   const note = document.createElement("p");
   note.className = "cf-comments-note";
 
-  form.append(nameInput, bodyInput, turnstileEl, submitBtn, note);
+  form.append(nameInput, emailInput, bodyInput, turnstileEl, submitBtn, note);
   root.append(list, form);
   mount.replaceChildren(root);
 
@@ -124,6 +131,7 @@
         body: JSON.stringify({
           page_slug: slug,
           author_name: nameInput.value,
+          author_email: emailInput.value,
           body: bodyInput.value,
           turnstile_token: token,
         }),

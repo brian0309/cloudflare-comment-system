@@ -145,6 +145,12 @@
         meta.className = "meta";
         const date = new Date(item.created_at * 1000).toLocaleString();
         meta.textContent = `#${item.id} · ${item.author_name} · ${date} · ${item.page_slug}`;
+        if (item.author_email) {
+          const email = document.createElement("span");
+          email.className = "badge";
+          email.textContent = item.author_email;
+          meta.appendChild(email);
+        }
         if (item.parent_id) {
           const reply = document.createElement("span");
           reply.className = "badge";

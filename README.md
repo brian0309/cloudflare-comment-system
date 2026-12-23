@@ -10,6 +10,7 @@ Embeddable comment system built from `cloudflare_embeddable_comment_system_guide
 | `public/embed.js` | Drop-in widget rendered into `#blog-comments` |
 | `public/admin.html` | Browser moderation UI at `/admin.html` (approve / spam / pending / delete) |
 | `schema.sql` | D1 table + index |
+| `migrations/` | One-off SQL migrations for existing databases |
 | `wrangler.jsonc` | Bindings (D1, assets, rate limiter), vars |
 | `.dev.vars.example` | Local secrets template (Turnstile test secret + admin token) |
 
@@ -21,6 +22,8 @@ Embeddable comment system built from `cloudflare_embeddable_comment_system_guide
 3. Apply the schema:
    - local: `npm run db:local`
    - remote: `npm run db:remote`
+   - **Upgrading an existing database?** Run the migrations instead (or as well):
+     `npm run db:migrate:local` and `npm run db:migrate:remote`
 4. Copy `.dev.vars.example` to `.dev.vars` and set your keys.
 5. Run locally: `npm run dev` (default http://localhost:8787)
 6. Deploy: `npm run deploy`
@@ -43,6 +46,33 @@ npx wrangler secret put ADMIN_TOKEN
 ></div>
 <script src="https://blog-comments.YOUR_SUBDOMAIN.workers.dev/embed.js" defer></script>
 ```
+
+## Comment fields and privacy
+
+A comment has `page_slug`, `author_name`, an optional `author_email`, `body`,
+`status` and `created_at`.
+
+- `author_email` is **optional** and **never shown publicly**: the public
+  `GET /api/comments` response only returns `id`, `parent_id`, `author_name`,
+  `body` and `created_at`.
+- It is stored for the site owner only (e.g. to reply to a commenter or contact
+  them about moderation), and is visible in the admin UI and the
+  bearer-protected `GET /api/admin/comments` response.
+- It is validated as a basic address (max 254 chars) and stored as `NULL` when
+  left empty.
+
+## Admin API
+
+`GET /api/admin/comments` (requires `Authorization: Bearer <ADMIN_TOKEN>`):
+
+| Query param | Default | Meaning |
+| :--- | :--- | :--- |
+| `status` | `pending` | `pending`, `approved` or `spam` |
+| `q` | – | Case-insensitive search over author name, comment body and page slug |
+| `limit` | `50` | Page size, 1–100 |
+| `cursor` | – | `next_cursor` from the previous response, for the next page |
+
+The response is `{ comments: [...], next_cursor: <id or null> }`.
 
 ## Moderation
 
