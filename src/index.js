@@ -146,7 +146,7 @@ export default {
       return jsonResponse({ id: result.meta.last_row_id, status }, 201, cors);
     }
 
-    // Protected: List comments by status for moderation
+    // Protected: List comments by status (paginated + searchable)
     if (url.pathname === "/api/admin/comments" && request.method === "GET") {
       if (!(await verifyAdminToken(request, env))) {
         return jsonResponse({ error: "Unauthorized." }, 401, cors);
@@ -155,13 +155,32 @@ export default {
       if (!["pending", "approved", "spam"].includes(statusFilter)) {
         return jsonResponse({ error: "Invalid status filter." }, 400, cors);
       }
-      const { results } = await env.DB.prepare(
-        `SELECT id, page_slug, parent_id, author_name, body, status, created_at
-         FROM comments WHERE status = ? ORDER BY created_at DESC LIMIT 100`
-      )
-        .bind(statusFilter)
-        .all();
-      return jsonResponse({ comments: results }, 200, cors);
+
+      const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
+      const cursor = Number(url.searchParams.get("cursor") || 0);
+      const limitRaw = Number(url.searchParams.get("limit") || 50);
+      const limit = Number.isInteger(limitRaw) ? Math.min(Math.max(limitRaw, 1), 100) : 50;
+
+      let sql = `SELECT id, page_slug, parent_id, author_name, body, status, created_at
+                 FROM comments WHERE status = ?`;
+      const params = [statusFilter];
+
+      if (q) {
+        const like = `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+        sql += ` AND (author_name LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\' OR page_slug LIKE ? ESCAPE '\\')`;
+        params.push(like, like, like);
+      }
+      if (Number.isInteger(cursor) && cursor > 0) {
+        sql += " AND id < ?";
+        params.push(cursor);
+      }
+      sql += " ORDER BY id DESC LIMIT ?";
+      params.push(limit);
+
+      const { results } = await env.DB.prepare(sql).bind(...params).all();
+      const nextCursor = results.length === limit ? results[results.length - 1].id : null;
+
+      return jsonResponse({ comments: results, next_cursor: nextCursor }, 200, cors);
     }
 
     // Protected: Approve, flag, or delete a specific comment

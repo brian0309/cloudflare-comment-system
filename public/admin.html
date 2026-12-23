@@ -10,7 +10,7 @@
     body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
     h1 { font-size: 1.4rem; margin: 0 0 1rem; }
     .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-    input[type="password"] { flex: 1; min-width: 220px; padding: 0.5rem 0.6rem; border: 1px solid #a1a1aa; border-radius: 4px; font: inherit; }
+    input { flex: 1; min-width: 220px; padding: 0.5rem 0.6rem; border: 1px solid #a1a1aa; border-radius: 4px; font: inherit; }
     button { padding: 0.45rem 0.9rem; border: 1px solid #a1a1aa; border-radius: 4px; background: transparent; cursor: pointer; font: inherit; }
     button:hover { background: rgba(128, 128, 128, 0.15); }
     button.primary { background: #18181b; border-color: #18181b; color: #fff; }
@@ -19,6 +19,7 @@
     button.danger:hover { background: rgba(185, 28, 28, 0.1); }
     .tabs { margin: 1.25rem 0 0.75rem; gap: 0.25rem; }
     .tabs button[aria-pressed="true"] { background: #18181b; border-color: #18181b; color: #fff; }
+    .search { margin-bottom: 0.75rem; }
     .status { font-size: 0.9rem; min-height: 1.4em; }
     .status.error { color: #b91c1c; }
     .comment { border: 1px solid #d4d4d8; border-radius: 6px; padding: 0.9rem 1rem; margin-bottom: 0.75rem; }
@@ -27,6 +28,8 @@
     .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
     .empty { opacity: 0.7; font-style: italic; }
     .badge { display: inline-block; font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; margin-left: 0.4rem; }
+    #load-more { margin-bottom: 2rem; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -38,6 +41,12 @@
     <button id="clear-token">Forget</button>
   </div>
 
+  <div class="row search">
+    <input id="q" type="search" maxlength="100" placeholder="Search author, comment text or page slug" />
+    <button id="search">Search</button>
+    <button id="clear-search">Clear</button>
+  </div>
+
   <div class="row tabs" role="group" aria-label="Filter by status">
     <button data-status="pending" aria-pressed="true">Pending</button>
     <button data-status="approved" aria-pressed="false">Approved</button>
@@ -47,15 +56,24 @@
 
   <p id="status" class="status" aria-live="polite"></p>
   <div id="list"></div>
+  <button id="load-more" hidden>Load more</button>
 
   <script>
     (() => {
       const tokenInput = document.getElementById("token");
+      const searchInput = document.getElementById("q");
       const statusEl = document.getElementById("status");
       const listEl = document.getElementById("list");
+      const loadMoreBtn = document.getElementById("load-more");
       const tabButtons = Array.from(document.querySelectorAll("[data-status]"));
 
+      const PAGE_SIZE = 50;
+
       let currentStatus = "pending";
+      let currentQuery = "";
+      let nextCursor = null;
+      let loading = false;
+      let shown = 0;
 
       tokenInput.value = sessionStorage.getItem("admin_token") || "";
 
@@ -68,16 +86,12 @@
         statusEl.classList.toggle("error", isError);
       }
 
-      function authHeaders() {
-        return { Authorization: `Bearer ${getToken()}` };
-      }
-
       async function request(path, options = {}) {
         const res = await fetch(path, {
           ...options,
           headers: {
             ...(options.body ? { "Content-Type": "application/json" } : {}),
-            ...authHeaders(),
+            Authorization: `Bearer ${getToken()}`,
             ...(options.headers || {}),
           },
         });
@@ -159,32 +173,60 @@
         return article;
       }
 
-      async function loadComments() {
+      async function loadComments({ append = false } = {}) {
+        if (loading) return;
         if (!getToken()) {
           listEl.replaceChildren();
+          loadMoreBtn.hidden = true;
           setStatus("Enter your admin token to load comments.", true);
           return;
         }
+
+        loading = true;
+        if (!append) {
+          nextCursor = null;
+          shown = 0;
+        }
         setStatus("Loading...");
+
         try {
-          const data = await request(`/api/admin/comments?status=${encodeURIComponent(currentStatus)}`);
-          listEl.replaceChildren();
+          const params = new URLSearchParams({ status: currentStatus, limit: String(PAGE_SIZE) });
+          if (currentQuery) params.set("q", currentQuery);
+          if (append && nextCursor) params.set("cursor", String(nextCursor));
+
+          const data = await request(`/api/admin/comments?${params}`);
           const comments = data.comments || [];
-          if (!comments.length) {
+
+          if (!append) listEl.replaceChildren();
+          for (const item of comments) listEl.appendChild(renderComment(item));
+
+          shown += comments.length;
+          nextCursor = data.next_cursor || null;
+          loadMoreBtn.hidden = !nextCursor;
+
+          if (!shown) {
             const empty = document.createElement("p");
             empty.className = "empty";
-            empty.textContent = `No ${currentStatus} comments.`;
+            empty.textContent = currentQuery
+              ? `No ${currentStatus} comments matching "${currentQuery}".`
+              : `No ${currentStatus} comments.`;
             listEl.appendChild(empty);
-          } else {
-            for (const item of comments) listEl.appendChild(renderComment(item));
           }
-          setStatus(`${comments.length} ${currentStatus} comment${comments.length === 1 ? "" : "s"}.`);
+
+          setStatus(
+            `${shown} ${currentStatus} comment${shown === 1 ? "" : "s"}` +
+            (currentQuery ? ` matching "${currentQuery}"` : "") +
+            (nextCursor ? " (more available)." : ".")
+          );
         } catch (err) {
-          listEl.replaceChildren();
+          if (!append) listEl.replaceChildren();
+          loadMoreBtn.hidden = true;
           const message = err.message === "Unauthorized."
             ? "Invalid or missing admin token."
             : err.message;
           setStatus(message, true);
+        } finally {
+          loading = false;
         }
       }
 
@@ -197,10 +239,30 @@
         sessionStorage.removeItem("admin_token");
         tokenInput.value = "";
         listEl.replaceChildren();
+        loadMoreBtn.hidden = true;
         setStatus("Token cleared.");
       });
 
-      document.getElementById("refresh").addEventListener("click", loadComments);
+      function applySearch() {
+        currentQuery = searchInput.value.trim();
+        loadComments();
+      }
+
+      document.getElementById("search").addEventListener("click", applySearch);
+      searchInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          applySearch();
+        }
+      });
+      document.getElementById("clear-search").addEventListener("click", () => {
+        searchInput.value = "";
+        currentQuery = "";
+        loadComments();
+      });
+
+      document.getElementById("refresh").addEventListener("click", () => loadComments());
+      loadMoreBtn.addEventListener("click", () => loadComments({ append: true }));
 
       for (const btn of tabButtons) {
         btn.addEventListener("click", () => {
