@@ -3,82 +3,1611 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="noindex" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="Moderation desk for reviewing, approving, flagging, and removing blog comments." />
   <title>Comment Moderation</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181b'/%3E%3Cpath d='M23 19a2 2 0 0 1-2 2H11l-4 3V10a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z' fill='none' stroke='%23fafafa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("admin_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch { /* ignore storage errors */ }
+    })();
+  </script>
   <style>
-    :root { color-scheme: light dark; }
-    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
-    h1 { font-size: 1.4rem; margin: 0 0 1rem; }
-    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-    input { flex: 1; min-width: 220px; padding: 0.5rem 0.6rem; border: 1px solid #a1a1aa; border-radius: 4px; font: inherit; }
-    button { padding: 0.45rem 0.9rem; border: 1px solid #a1a1aa; border-radius: 4px; background: transparent; cursor: pointer; font: inherit; }
-    button:hover { background: rgba(128, 128, 128, 0.15); }
-    button.primary { background: #18181b; border-color: #18181b; color: #fff; }
-    button.primary:hover { background: #3f3f46; }
-    button.danger { color: #b91c1c; border-color: #b91c1c; }
-    button.danger:hover { background: rgba(185, 28, 28, 0.1); }
-    .tabs { margin: 1.25rem 0 0.75rem; gap: 0.25rem; }
-    .tabs button[aria-pressed="true"] { background: #18181b; border-color: #18181b; color: #fff; }
-    .search { margin-bottom: 0.75rem; }
-    .status { font-size: 0.9rem; min-height: 1.4em; }
-    .status.error { color: #b91c1c; }
-    .comment { border: 1px solid #d4d4d8; border-radius: 6px; padding: 0.9rem 1rem; margin-bottom: 0.75rem; }
-    .meta { font-size: 0.85rem; opacity: 0.75; margin-bottom: 0.4rem; }
-    .body { white-space: pre-wrap; margin: 0 0 0.7rem; }
-    .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-    .empty { opacity: 0.7; font-style: italic; }
-    .badge { display: inline-block; font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; margin-left: 0.4rem; }
-    #load-more { margin-bottom: 2rem; }
-    [hidden] { display: none !important; }
+    :root {
+      color-scheme: light;
+      --bg: #f6f6f4;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #efefe9;
+      --bg-hover: #f2f2ed;
+      --bg-header: rgba(246, 246, 244, 0.84);
+      --border: #e4e4df;
+      --border-strong: #d0d0c9;
+      --text: #18181b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --accent: #18181b;
+      --accent-hover: #27272a;
+      --accent-text: #fafafa;
+      --focus-ring: rgba(24, 24, 27, 0.16);
+      --success: #047857;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --success-solid: #059669;
+      --success-solid-hover: #047857;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --spam: #c2410c;
+      --spam-bg: #fff7ed;
+      --spam-border: #fed7aa;
+      --danger: #be123c;
+      --danger-bg: #fff1f2;
+      --danger-border: #fecdd3;
+      --danger-solid: #e11d48;
+      --danger-solid-hover: #be123c;
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.07), 0 2px 6px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.06);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-pill: 999px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --transition: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #0f1012;
+        --bg-elevated: #17181c;
+        --bg-subtle: #1f2127;
+        --bg-hover: #212329;
+        --bg-header: rgba(15, 16, 18, 0.82);
+        --border: #262930;
+        --border-strong: #363a44;
+        --text: #f4f4f5;
+        --text-secondary: #b4b6be;
+        --text-muted: #848894;
+        --accent: #f4f4f5;
+        --accent-hover: #e4e4e7;
+        --accent-text: #111214;
+        --focus-ring: rgba(244, 244, 245, 0.2);
+        --success: #34d399;
+        --success-bg: rgba(16, 185, 129, 0.12);
+        --success-border: rgba(52, 211, 153, 0.28);
+        --success-solid: #10b981;
+        --success-solid-hover: #059669;
+        --warning: #fbbf24;
+        --warning-bg: rgba(245, 158, 11, 0.12);
+        --warning-border: rgba(251, 191, 36, 0.28);
+        --spam: #fb923c;
+        --spam-bg: rgba(249, 115, 22, 0.12);
+        --spam-border: rgba(251, 146, 60, 0.28);
+        --danger: #fb7185;
+        --danger-bg: rgba(244, 63, 94, 0.12);
+        --danger-border: rgba(251, 113, 133, 0.28);
+        --danger-solid: #e11d48;
+        --danger-solid-hover: #f43f5e;
+        --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+        --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.25);
+        --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.58), 0 6px 16px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f1012;
+      --bg-elevated: #17181c;
+      --bg-subtle: #1f2127;
+      --bg-hover: #212329;
+      --bg-header: rgba(15, 16, 18, 0.82);
+      --border: #262930;
+      --border-strong: #363a44;
+      --text: #f4f4f5;
+      --text-secondary: #b4b6be;
+      --text-muted: #848894;
+      --accent: #f4f4f5;
+      --accent-hover: #e4e4e7;
+      --accent-text: #111214;
+      --focus-ring: rgba(244, 244, 245, 0.2);
+      --success: #34d399;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --success-border: rgba(52, 211, 153, 0.28);
+      --success-solid: #10b981;
+      --success-solid-hover: #059669;
+      --warning: #fbbf24;
+      --warning-bg: rgba(245, 158, 11, 0.12);
+      --warning-border: rgba(251, 191, 36, 0.28);
+      --spam: #fb923c;
+      --spam-bg: rgba(249, 115, 22, 0.12);
+      --spam-border: rgba(251, 146, 60, 0.28);
+      --danger: #fb7185;
+      --danger-bg: rgba(244, 63, 94, 0.12);
+      --danger-border: rgba(251, 113, 133, 0.28);
+      --danger-solid: #e11d48;
+      --danger-solid-hover: #f43f5e;
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.25);
+      --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.58), 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* Sticky Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg-header);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: var(--accent);
+      color: var(--accent-text);
+      flex-shrink: 0;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .brand-mark svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .session-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--success);
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      white-space: nowrap;
+    }
+
+    .session-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+
+    /* Buttons */
+    button, .btn {
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 500;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.52rem 0.88rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background var(--transition), border-color var(--transition), color var(--transition), box-shadow var(--transition), transform 100ms ease, opacity var(--transition);
+      box-shadow: var(--shadow-xs);
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--text-muted);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0.5px);
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    a:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+      border-color: var(--text);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: transparent;
+      color: var(--text);
+    }
+
+    .btn-icon {
+      padding: 0.48rem;
+      width: 32px;
+      height: 32px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-approve {
+      background: var(--success-solid);
+      border-color: var(--success-solid);
+      color: #ffffff;
+    }
+
+    .btn-approve:hover:not(:disabled) {
+      background: var(--success-solid-hover);
+      border-color: var(--success-solid-hover);
+    }
+
+    .btn-warning-subtle {
+      color: var(--warning);
+      border-color: var(--border);
+      background: var(--bg-elevated);
+    }
+
+    .btn-warning-subtle:hover:not(:disabled) {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .btn-spam-subtle {
+      color: var(--spam);
+      border-color: var(--border);
+      background: var(--bg-elevated);
+    }
+
+    .btn-spam-subtle:hover:not(:disabled) {
+      background: var(--spam-bg);
+      border-color: var(--spam-border);
+      color: var(--spam);
+    }
+
+    .btn-danger-subtle {
+      color: var(--danger);
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .btn-danger-subtle:hover:not(:disabled) {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .btn-danger-solid {
+      background: var(--danger-solid);
+      border-color: var(--danger-solid);
+      color: #ffffff;
+    }
+
+    .btn-danger-solid:hover:not(:disabled) {
+      background: var(--danger-solid-hover);
+      border-color: var(--danger-solid-hover);
+    }
+
+    /* Auth Card */
+    .auth-wrapper {
+      max-width: 440px;
+      margin: 4.5rem auto 2rem;
+    }
+
+    .auth-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .auth-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      margin-bottom: 1.15rem;
+    }
+
+    .auth-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .auth-card h2 {
+      margin: 0 0 0.4rem;
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+
+    .auth-desc {
+      margin: 0 0 1.4rem;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 0.45rem;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      padding: 0.62rem 2.4rem 0.62rem 0.8rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9rem;
+      transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+    }
+
+    .input-wrap input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .input-wrap .input-leading {
+      position: absolute;
+      left: 0.72rem;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+    }
+
+    .input-wrap .input-leading svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .input-wrap.has-leading input {
+      padding-left: 2.25rem;
+    }
+
+    .input-wrap .input-trailing {
+      position: absolute;
+      right: 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.2rem;
+    }
+
+    .auth-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .auth-actions .btn-primary {
+      flex: 1;
+      padding-top: 0.65rem;
+      padding-bottom: 0.65rem;
+    }
+
+    .auth-error {
+      margin: 0.85rem 0 0;
+      padding: 0.6rem 0.75rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      color: var(--danger);
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .auth-error svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .auth-footnote {
+      margin: 1.2rem 0 0;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.45rem;
+      line-height: 1.45;
+    }
+
+    .auth-footnote svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    /* Controls Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .tabs {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      gap: 2px;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      box-shadow: none;
+      color: var(--text-secondary);
+      padding: 0.42rem 0.8rem;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      gap: 0.4rem;
+    }
+
+    .tab-btn:hover:not(:disabled) {
+      color: var(--text);
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .tab-btn[aria-pressed="true"] {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-color: var(--border);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .tab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tab-dot.pending { background: var(--warning); }
+    .tab-dot.approved { background: var(--success); }
+    .tab-dot.spam { background: var(--spam); }
+
+    .search-group {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex: 1;
+      min-width: 240px;
+      max-width: 440px;
+    }
+
+    .search-group .input-wrap {
+      flex: 1;
+    }
+
+    .search-group .input-wrap input {
+      background: var(--bg-elevated);
+      padding-top: 0.48rem;
+      padding-bottom: 0.48rem;
+      padding-right: 3.4rem;
+      font-size: 0.84rem;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.1rem 0.35rem;
+      margin-right: 0.25rem;
+      pointer-events: none;
+    }
+
+    /* Status / Summary Bar */
+    .summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+      min-height: 24px;
+      flex-wrap: wrap;
+    }
+
+    .status-text {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .status-text.error {
+      color: var(--danger);
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      padding: 0.35rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-weight: 500;
+    }
+
+    .shortcuts-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .shortcuts-hint kbd {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.08rem 0.32rem;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+    }
+
+    /* Comment Feed */
+    .comment-list {
+      display: grid;
+      gap: 0.85rem;
+    }
+
+    .comment-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      transition: border-color var(--transition), box-shadow var(--transition), opacity 220ms ease, transform 220ms ease;
+    }
+
+    .comment-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .comment-card.is-busy {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .comment-card.is-leaving {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.99);
+    }
+
+    .comment-main {
+      padding: 1.1rem 1.2rem 0.95rem;
+    }
+
+    .comment-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .author-block {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      user-select: none;
+    }
+
+    .author-info {
+      min-width: 0;
+    }
+
+    .author-line {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .author-name {
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .comment-time {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .comment-id {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 0.14rem 0.45rem;
+      border-radius: var(--radius-sm);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .meta-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.25rem;
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 0.14rem 0.52rem;
+      max-width: 100%;
+      line-height: 1.35;
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
+    }
+
+    .meta-pill svg {
+      width: 11px;
+      height: 11px;
+      flex-shrink: 0;
+      opacity: 0.75;
+    }
+
+    .meta-pill.mono {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+    }
+
+    .meta-pill-btn {
+      font: inherit;
+      font-size: 0.71rem;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 0.14rem 0.52rem;
+      box-shadow: none;
+      line-height: 1.35;
+      gap: 0.3rem;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meta-pill-btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .meta-pill-email {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 0.12rem 0.28rem 0.12rem 0.52rem;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .meta-pill-email a {
+      color: inherit;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .meta-pill-email a:hover {
+      color: var(--text);
+      text-decoration: underline;
+    }
+
+    .meta-pill-email svg {
+      width: 11px;
+      height: 11px;
+      opacity: 0.75;
+    }
+
+    .copy-mini {
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      padding: 0.16rem 0.24rem;
+      border-radius: 999px;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .copy-mini:hover:not(:disabled) {
+      background: var(--bg-elevated);
+      color: var(--text);
+    }
+
+    .copy-mini svg {
+      width: 11px;
+      height: 11px;
+    }
+
+    .meta-pill.reply {
+      color: var(--warning);
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+    }
+
+    .comment-body {
+      margin: 0;
+      padding-left: calc(34px + 0.7rem);
+      font-size: 0.92rem;
+      line-height: 1.62;
+      color: var(--text);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-width: 72ch;
+    }
+
+    .comment-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.65rem 1.2rem;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .comment-footer button {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.8rem;
+    }
+
+    /* Loading Skeletons */
+    .skeleton-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.2rem;
+    }
+
+    .skeleton-row {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .skeleton {
+      border-radius: 6px;
+      background: linear-gradient(90deg, var(--bg-subtle) 25%, var(--bg-hover) 50%, var(--bg-subtle) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s ease-in-out infinite;
+    }
+
+    .skeleton-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .skeleton-line {
+      height: 12px;
+      margin-bottom: 0.5rem;
+    }
+
+    .skeleton-line:last-child {
+      margin-bottom: 0;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .is-spinning svg {
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 3.5rem 1.5rem;
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 0.9rem;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+    }
+
+    .empty-icon svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+
+    .empty-state p {
+      margin: 0 auto 1.1rem;
+      max-width: 36ch;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      margin-top: 1.4rem;
+    }
+
+    #load-more {
+      padding: 0.6rem 1.4rem;
+      border-radius: var(--radius-pill);
+    }
+
+    /* Confirmation Dialog */
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--bg-elevated);
+      color: var(--text);
+      padding: 1.5rem;
+      width: min(440px, calc(100vw - 2rem));
+      box-shadow: var(--shadow-lg);
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    dialog h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    dialog p {
+      margin: 0 0 0.9rem;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .dialog-excerpt {
+      padding: 0.75rem 0.9rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      color: var(--text);
+      margin-bottom: 1.2rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 110px;
+      overflow: hidden;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+    }
+
+    /* Toast Notifications */
+    .toast-container {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 60;
+      display: grid;
+      gap: 0.5rem;
+      pointer-events: none;
+      max-width: min(360px, calc(100vw - 2.5rem));
+    }
+
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 0.82rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      animation: toast-in 200ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+
+    .toast.is-error {
+      background: var(--danger-solid);
+      color: #ffffff;
+    }
+
+    .toast.is-leaving {
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    @keyframes toast-in {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .topbar-inner {
+        padding: 0.65rem 1rem;
+      }
+
+      .brand-subtitle,
+      .session-pill .session-label,
+      .shortcuts-hint,
+      .kbd-hint {
+        display: none;
+      }
+
+      .container {
+        padding: 1rem 0.85rem 3.5rem;
+      }
+
+      .auth-wrapper {
+        margin-top: 2rem;
+      }
+
+      .auth-card {
+        padding: 1.5rem;
+      }
+
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .tabs {
+        width: 100%;
+      }
+
+      .tab-btn {
+        flex: 1;
+      }
+
+      .search-group {
+        max-width: none;
+        min-width: 0;
+      }
+
+      .comment-main {
+        padding: 0.95rem 1rem 0.85rem;
+      }
+
+      .comment-body {
+        padding-left: 0;
+        margin-top: 0.3rem;
+      }
+
+      .comment-footer {
+        padding: 0.6rem 1rem;
+      }
+
+      .toast-container {
+        left: 1rem;
+        right: 1rem;
+        bottom: 1rem;
+        max-width: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <h1>Comment Moderation</h1>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Comment Moderation</h1>
+          <div class="brand-subtitle">Moderation Desk</div>
+        </div>
+      </div>
 
-  <div class="row">
-    <input id="token" type="password" placeholder="Admin token (ADMIN_TOKEN)" autocomplete="off" />
-    <button id="save-token" class="primary">Save</button>
-    <button id="clear-token">Forget</button>
-  </div>
+      <div class="topbar-actions">
+        <span id="session-pill" class="session-pill" hidden>
+          <span class="session-dot" aria-hidden="true"></span>
+          <span class="session-label">Authenticated</span>
+        </span>
+        <button id="theme-toggle" type="button" class="btn-ghost btn-icon" title="Toggle theme" aria-label="Toggle color theme">
+          <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+        <button id="clear-token" type="button" class="btn-ghost" hidden title="Forget admin token and lock session">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Lock</span>
+        </button>
+      </div>
+    </div>
+  </header>
 
-  <div class="row search">
-    <input id="q" type="search" maxlength="100" placeholder="Search author, comment text or page slug" />
-    <button id="search">Search</button>
-    <button id="clear-search">Clear</button>
-  </div>
+  <main class="container">
+    <!-- Auth / Unlock View -->
+    <section id="auth-view" class="auth-wrapper" aria-labelledby="auth-heading">
+      <div class="auth-card">
+        <div class="auth-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </div>
+        <h2 id="auth-heading">Sign in to moderate</h2>
+        <p class="auth-desc">Enter your <code>ADMIN_TOKEN</code> to review pending submissions, inspect private emails, and manage published threads.</p>
 
-  <div class="row tabs" role="group" aria-label="Filter by status">
-    <button data-status="pending" aria-pressed="true">Pending</button>
-    <button data-status="approved" aria-pressed="false">Approved</button>
-    <button data-status="spam" aria-pressed="false">Spam</button>
-    <button id="refresh">Refresh</button>
-  </div>
+        <form id="auth-form" autocomplete="off">
+          <label for="token" class="field-label">Admin token</label>
+          <div class="input-wrap">
+            <input id="token" type="password" placeholder="Paste your ADMIN_TOKEN" autocomplete="off" spellcheck="false" />
+            <div class="input-trailing">
+              <button id="toggle-token" type="button" class="btn-ghost btn-icon" title="Show token" aria-label="Show admin token">
+                <svg id="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg id="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+                  <line x1="2" x2="22" y1="2" y2="22"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
 
-  <p id="status" class="status" aria-live="polite"></p>
-  <div id="list"></div>
-  <button id="load-more" hidden>Load more</button>
+          <div class="auth-actions">
+            <button id="save-token" type="submit" class="btn-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+              </svg>
+              <span>Unlock Queue</span>
+            </button>
+          </div>
+
+          <p id="auth-error" class="auth-error" role="alert" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" x2="12" y1="8" y2="12"></line>
+              <line x1="12" x2="12.01" y1="16" y2="16"></line>
+            </svg>
+            <span id="auth-error-text"></span>
+          </p>
+        </form>
+
+        <p class="auth-footnote">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 16v-4"></path>
+            <path d="M12 8h.01"></path>
+          </svg>
+          <span>Stored only in this tab's <code>sessionStorage</code> and cleared automatically when the tab closes.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- Moderation Workspace -->
+    <section id="workspace" hidden>
+      <div class="toolbar">
+        <div class="tabs" role="group" aria-label="Filter by status">
+          <button type="button" class="tab-btn" data-status="pending" aria-pressed="true">
+            <span class="tab-dot pending" aria-hidden="true"></span>
+            <span>Pending</span>
+          </button>
+          <button type="button" class="tab-btn" data-status="approved" aria-pressed="false">
+            <span class="tab-dot approved" aria-hidden="true"></span>
+            <span>Approved</span>
+          </button>
+          <button type="button" class="tab-btn" data-status="spam" aria-pressed="false">
+            <span class="tab-dot spam" aria-hidden="true"></span>
+            <span>Spam</span>
+          </button>
+        </div>
+
+        <div class="search-group">
+          <div class="input-wrap has-leading">
+            <span class="input-leading" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </span>
+            <input id="q" type="search" maxlength="100" placeholder="Search author, text, or slug" aria-label="Search comments" />
+            <div class="input-trailing">
+              <span class="kbd-hint" aria-hidden="true">/</span>
+              <button id="clear-search" type="button" class="btn-ghost btn-icon" title="Clear search" aria-label="Clear search" hidden style="width:24px;height:24px;padding:0;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 6 6 18"></path>
+                  <path d="m6 6 12 12"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <button id="search" type="button">Search</button>
+          <button id="refresh" type="button" class="btn-icon" title="Refresh list (r)" aria-label="Refresh comments">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+              <path d="M21 3v5h-5"></path>
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+              <path d="M8 16H3v5"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="summary-bar">
+        <p id="status" class="status-text" aria-live="polite"></p>
+        <div class="shortcuts-hint" aria-hidden="true">
+          <span><kbd>/</kbd> Search</span>
+          <span><kbd>r</kbd> Refresh</span>
+        </div>
+      </div>
+
+      <div id="list" class="comment-list"></div>
+
+      <div class="pagination">
+        <button id="load-more" type="button" hidden>Load more comments</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Delete Confirmation Modal -->
+  <dialog id="delete-dialog" aria-labelledby="delete-dialog-title">
+    <h3 id="delete-dialog-title">Delete comment permanently?</h3>
+    <p id="delete-dialog-desc">This removes the comment from D1 immediately and cannot be undone.</p>
+    <div id="delete-dialog-excerpt" class="dialog-excerpt"></div>
+    <div class="dialog-actions">
+      <button id="delete-cancel" type="button">Cancel</button>
+      <button id="delete-confirm" type="button" class="btn-danger-solid">Delete comment</button>
+    </div>
+  </dialog>
+
+  <div id="toasts" class="toast-container" aria-live="polite"></div>
 
   <script>
     (() => {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const PAGE_SIZE = 50;
+
+      const themeToggle = document.getElementById("theme-toggle");
+      const themeIconSun = document.getElementById("theme-icon-sun");
+      const themeIconMoon = document.getElementById("theme-icon-moon");
+
+      const authView = document.getElementById("auth-view");
+      const authForm = document.getElementById("auth-form");
+      const authError = document.getElementById("auth-error");
+      const authErrorText = document.getElementById("auth-error-text");
       const tokenInput = document.getElementById("token");
+      const toggleTokenBtn = document.getElementById("toggle-token");
+      const eyeOpen = document.getElementById("eye-open");
+      const eyeClosed = document.getElementById("eye-closed");
+      const saveTokenBtn = document.getElementById("save-token");
+      const clearTokenBtn = document.getElementById("clear-token");
+      const sessionPill = document.getElementById("session-pill");
+
+      const workspace = document.getElementById("workspace");
       const searchInput = document.getElementById("q");
+      const clearSearchBtn = document.getElementById("clear-search");
+      const refreshBtn = document.getElementById("refresh");
       const statusEl = document.getElementById("status");
       const listEl = document.getElementById("list");
       const loadMoreBtn = document.getElementById("load-more");
       const tabButtons = Array.from(document.querySelectorAll("[data-status]"));
 
-      const PAGE_SIZE = 50;
+      const deleteDialog = document.getElementById("delete-dialog");
+      const deleteDialogDesc = document.getElementById("delete-dialog-desc");
+      const deleteDialogExcerpt = document.getElementById("delete-dialog-excerpt");
+      const deleteCancelBtn = document.getElementById("delete-cancel");
+      const deleteConfirmBtn = document.getElementById("delete-confirm");
+      const toastsEl = document.getElementById("toasts");
 
       let currentStatus = "pending";
       let currentQuery = "";
       let nextCursor = null;
       let loading = false;
       let shown = 0;
+      let pendingDelete = null;
 
+      /* ---------- Theme ---------- */
+      function isDarkMode() {
+        const explicit = document.documentElement.dataset.theme;
+        if (explicit === "dark") return true;
+        if (explicit === "light") return false;
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      }
+
+      function syncThemeIcon() {
+        const dark = isDarkMode();
+        themeIconSun.toggleAttribute("hidden", !dark);
+        themeIconMoon.toggleAttribute("hidden", dark);
+        const label = dark ? "Switch to light theme" : "Switch to dark theme";
+        themeToggle.setAttribute("aria-label", label);
+        themeToggle.title = label;
+      }
+
+      themeToggle.addEventListener("click", () => {
+        const next = isDarkMode() ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem("admin_theme", next); } catch { /* ignore */ }
+        syncThemeIcon();
+      });
+
+      if (window.matchMedia) {
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncThemeIcon);
+      }
+      syncThemeIcon();
+
+      /* ---------- SVG Helper (static paths only) ---------- */
+      function icon(paths) {
+        const svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        svg.setAttribute("aria-hidden", "true");
+        for (const p of paths) {
+          const el = document.createElementNS(SVG_NS, p.tag || "path");
+          for (const [k, v] of Object.entries(p)) {
+            if (k !== "tag") el.setAttribute(k, v);
+          }
+          svg.appendChild(el);
+        }
+        return svg;
+      }
+
+      const ICONS = {
+        check: [{ d: "M20 6 9 17l-5-5" }],
+        clock: [{ tag: "circle", cx: "12", cy: "12", r: "10" }, { d: "M12 6v6l4 2" }],
+        flag: [{ d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" }, { d: "M4 22v-7" }],
+        trash: [{ d: "M3 6h18" }, { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" }, { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" }],
+        mail: [{ tag: "rect", width: "20", height: "16", x: "2", y: "4", rx: "2" }, { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" }],
+        copy: [{ tag: "rect", width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2" }, { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" }],
+        file: [{ d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" }, { d: "M14 2v4a2 2 0 0 0 2 2h4" }],
+        corner: [{ d: "m9 14-5-5 5-5" }, { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" }],
+        inbox: [{ d: "M22 12h-6l-2 3h-4l-2-3H2" }, { d: "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" }],
+        searchEmpty: [{ tag: "circle", cx: "11", cy: "11", r: "8" }, { d: "m21 21-4.3-4.3" }],
+        alert: [{ tag: "circle", cx: "12", cy: "12", r: "10" }, { d: "M12 8v4" }, { d: "M12 16h.01" }],
+      };
+
+      /* ---------- Toasts ---------- */
+      function toast(message, isError = false) {
+        const el = document.createElement("div");
+        el.className = "toast" + (isError ? " is-error" : "");
+        el.append(icon(isError ? ICONS.alert : ICONS.check));
+        const text = document.createElement("span");
+        text.textContent = message;
+        el.append(text);
+        toastsEl.append(el);
+        setTimeout(() => {
+          el.classList.add("is-leaving");
+          setTimeout(() => el.remove(), 200);
+        }, isError ? 4200 : 2600);
+      }
+
+      /* ---------- Formatting Helpers ---------- */
+      function formatRelativeTime(unixSeconds) {
+        const now = Math.floor(Date.now() / 1000);
+        const diff = now - unixSeconds;
+        if (diff < 60) return "just now";
+        if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+        if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+        if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+        return new Date(unixSeconds * 1000).toLocaleDateString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+      }
+
+      function initials(name) {
+        const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return "?";
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      function avatarColors(name) {
+        let hash = 0;
+        const str = String(name || "");
+        for (let i = 0; i < str.length; i += 1) {
+          hash = ((hash << 5) - hash) + str.charCodeAt(i);
+          hash |= 0;
+        }
+        const hue = Math.abs(hash) % 360;
+        if (isDarkMode()) {
+          return {
+            bg: `hsl(${hue} 34% 22%)`,
+            fg: `hsl(${hue} 70% 82%)`,
+          };
+        }
+        return {
+          bg: `hsl(${hue} 48% 92%)`,
+          fg: `hsl(${hue} 45% 28%)`,
+        };
+      }
+
+      function refreshAvatarThemes() {
+        for (const el of document.querySelectorAll("[data-avatar-name]")) {
+          const colors = avatarColors(el.dataset.avatarName);
+          el.style.background = colors.bg;
+          el.style.color = colors.fg;
+        }
+      }
+
+      /* ---------- Auth / View State ---------- */
       tokenInput.value = sessionStorage.getItem("admin_token") || "";
 
       function getToken() {
         return tokenInput.value.trim();
+      }
+
+      function showAuthView(errorMessage = "") {
+        authView.hidden = false;
+        workspace.hidden = true;
+        sessionPill.hidden = true;
+        clearTokenBtn.hidden = true;
+        if (errorMessage) {
+          authErrorText.textContent = errorMessage;
+          authError.hidden = false;
+        } else {
+          authError.hidden = true;
+        }
+      }
+
+      function showWorkspace() {
+        authView.hidden = true;
+        workspace.hidden = false;
+        sessionPill.hidden = false;
+        clearTokenBtn.hidden = false;
+        authError.hidden = true;
       }
 
       function setStatus(message, isError = false) {
@@ -86,6 +1615,100 @@
         statusEl.classList.toggle("error", isError);
       }
 
+      function updateSummaryStatus() {
+        if (!shown) {
+          setStatus(
+            currentQuery
+              ? `No ${currentStatus} comments matching "${currentQuery}".`
+              : `No ${currentStatus} comments.`
+          );
+          return;
+        }
+        setStatus(
+          `${shown} ${currentStatus} comment${shown === 1 ? "" : "s"}` +
+          (currentQuery ? ` matching "${currentQuery}"` : "") +
+          (nextCursor ? " · more available" : "")
+        );
+      }
+
+      function renderSkeletons(count = 3) {
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < count; i += 1) {
+          const card = document.createElement("div");
+          card.className = "skeleton-card";
+          card.setAttribute("aria-hidden", "true");
+
+          const row = document.createElement("div");
+          row.className = "skeleton-row";
+          const av = document.createElement("div");
+          av.className = "skeleton skeleton-avatar";
+          const metaWrap = document.createElement("div");
+          metaWrap.style.flex = "1";
+          const l1 = document.createElement("div");
+          l1.className = "skeleton skeleton-line";
+          l1.style.width = "32%";
+          const l2 = document.createElement("div");
+          l2.className = "skeleton skeleton-line";
+          l2.style.width = "54%";
+          l2.style.height = "10px";
+          metaWrap.append(l1, l2);
+          row.append(av, metaWrap);
+
+          const b1 = document.createElement("div");
+          b1.className = "skeleton skeleton-line";
+          b1.style.width = "92%";
+          const b2 = document.createElement("div");
+          b2.className = "skeleton skeleton-line";
+          b2.style.width = i % 2 === 0 ? "68%" : "80%";
+          card.append(row, b1, b2);
+          frag.append(card);
+        }
+        listEl.replaceChildren(frag);
+      }
+
+      function renderEmptyState() {
+        const box = document.createElement("div");
+        box.className = "empty-state";
+
+        const icWrap = document.createElement("div");
+        icWrap.className = "empty-icon";
+        icWrap.append(icon(currentQuery ? ICONS.searchEmpty : ICONS.inbox));
+
+        const h = document.createElement("h3");
+        h.textContent = currentQuery
+          ? "No matching comments"
+          : currentStatus === "pending"
+            ? "Queue is all caught up"
+            : `No ${currentStatus} comments yet`;
+
+        const p = document.createElement("p");
+        p.textContent = currentQuery
+          ? `Nothing in ${currentStatus} matched "${currentQuery}". Try another keyword or clear your search.`
+          : currentStatus === "pending"
+            ? "New submissions requiring review will appear here."
+            : currentStatus === "approved"
+              ? "Comments you approve will be listed here and visible on your blog."
+              : "Comments flagged as spam are quarantined here.";
+
+        box.append(icWrap, h, p);
+
+        if (currentQuery) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = "Clear search";
+          btn.addEventListener("click", () => {
+            searchInput.value = "";
+            currentQuery = "";
+            updateSearchClearVisibility();
+            loadComments();
+          });
+          box.append(btn);
+        }
+
+        listEl.replaceChildren(box);
+      }
+
+      /* ---------- Network ---------- */
       async function request(path, options = {}) {
         const res = await fetch(path, {
           ...options,
@@ -98,102 +1721,264 @@
         let data = null;
         try { data = await res.json(); } catch { /* non-JSON response */ }
         if (!res.ok) {
-          const message = (data && data.error) || `Request failed (${res.status}).`;
-          throw new Error(message);
+          const err = new Error((data && data.error) || `Request failed (${res.status}).`);
+          err.status = res.status;
+          throw err;
         }
         return data;
       }
 
-      function makeButton(label, onClick, className = "") {
+      function removeCardAnimated(cardEl) {
+        shown = Math.max(0, shown - 1);
+        cardEl.classList.add("is-leaving");
+        setTimeout(() => {
+          cardEl.remove();
+          if (!shown) renderEmptyState();
+          updateSummaryStatus();
+        }, 210);
+      }
+
+      async function updateStatus(item, status, cardEl) {
+        cardEl.classList.add("is-busy");
+        try {
+          await request(`/api/admin/comments/${item.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ status }),
+          });
+          toast(`Comment #${item.id} moved to ${status}`);
+          removeCardAnimated(cardEl);
+        } catch (err) {
+          cardEl.classList.remove("is-busy");
+          if (err.status === 401) {
+            showAuthView("Your admin token was rejected. Please re-enter it.");
+            return;
+          }
+          setStatus(err.message, true);
+          toast(err.message, true);
+        }
+      }
+
+      function openDeleteModal(item, cardEl) {
+        pendingDelete = { item, cardEl };
+        deleteDialogDesc.textContent = `Delete comment #${item.id} by ${item.author_name} permanently? This cannot be undone.`;
+        deleteDialogExcerpt.textContent = item.body;
+        if (typeof deleteDialog.showModal === "function") {
+          deleteDialog.showModal();
+        } else if (confirm(`Delete comment #${item.id} permanently?`)) {
+          confirmDelete();
+        }
+      }
+
+      async function confirmDelete() {
+        if (!pendingDelete) return;
+        const { item, cardEl } = pendingDelete;
+        pendingDelete = null;
+        deleteConfirmBtn.disabled = true;
+        if (deleteDialog.open) deleteDialog.close();
+        cardEl.classList.add("is-busy");
+
+        try {
+          await request(`/api/admin/comments/${item.id}`, { method: "DELETE" });
+          toast(`Comment #${item.id} deleted`);
+          removeCardAnimated(cardEl);
+        } catch (err) {
+          cardEl.classList.remove("is-busy");
+          if (err.status === 401) {
+            showAuthView("Your admin token was rejected. Please re-enter it.");
+            return;
+          }
+          setStatus(err.message, true);
+          toast(err.message, true);
+        } finally {
+          deleteConfirmBtn.disabled = false;
+        }
+      }
+
+      function makeActionButton(label, iconPaths, onClick, className = "") {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.textContent = label;
         if (className) btn.className = className;
+        btn.append(icon(iconPaths));
+        const span = document.createElement("span");
+        span.textContent = label;
+        btn.append(span);
         btn.addEventListener("click", onClick);
         return btn;
       }
 
-      async function updateStatus(id, status) {
-        try {
-          await request(`/api/admin/comments/${id}`, {
-            method: "PATCH",
-            body: JSON.stringify({ status }),
-          });
-          setStatus(`Comment #${id} marked ${status}.`);
-          await loadComments();
-        } catch (err) {
-          setStatus(err.message, true);
-        }
-      }
-
-      async function removeComment(id) {
-        if (!confirm(`Delete comment #${id} permanently?`)) return;
-        try {
-          await request(`/api/admin/comments/${id}`, { method: "DELETE" });
-          setStatus(`Comment #${id} deleted.`);
-          await loadComments();
-        } catch (err) {
-          setStatus(err.message, true);
-        }
-      }
-
       function renderComment(item) {
         const article = document.createElement("article");
-        article.className = "comment";
+        article.className = "comment-card";
+        article.dataset.commentId = String(item.id);
 
-        const meta = document.createElement("div");
-        meta.className = "meta";
-        const date = new Date(item.created_at * 1000).toLocaleString();
-        meta.textContent = `#${item.id} · ${item.author_name} · ${date} · ${item.page_slug}`;
+        const main = document.createElement("div");
+        main.className = "comment-main";
+
+        const header = document.createElement("div");
+        header.className = "comment-header";
+
+        const authorBlock = document.createElement("div");
+        authorBlock.className = "author-block";
+
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.dataset.avatarName = item.author_name;
+        const colors = avatarColors(item.author_name);
+        avatar.style.background = colors.bg;
+        avatar.style.color = colors.fg;
+        avatar.textContent = initials(item.author_name);
+        avatar.setAttribute("aria-hidden", "true");
+
+        const info = document.createElement("div");
+        info.className = "author-info";
+
+        const authorLine = document.createElement("div");
+        authorLine.className = "author-line";
+
+        const name = document.createElement("span");
+        name.className = "author-name";
+        name.textContent = item.author_name;
+
+        const time = document.createElement("time");
+        time.className = "comment-time";
+        const dateObj = new Date(item.created_at * 1000);
+        time.dateTime = dateObj.toISOString();
+        time.title = dateObj.toLocaleString();
+        time.textContent = formatRelativeTime(item.created_at);
+
+        authorLine.append(name, time);
+
+        const pills = document.createElement("div");
+        pills.className = "meta-pills";
+
+        // Filterable page slug pill
+        const slugBtn = document.createElement("button");
+        slugBtn.type = "button";
+        slugBtn.className = "meta-pill-btn";
+        slugBtn.title = "Filter comments on this page";
+        slugBtn.append(icon(ICONS.file));
+        const slugText = document.createElement("span");
+        slugText.textContent = item.page_slug;
+        slugBtn.append(slugText);
+        slugBtn.addEventListener("click", () => {
+          searchInput.value = item.page_slug;
+          currentQuery = item.page_slug;
+          updateSearchClearVisibility();
+          loadComments();
+        });
+        pills.append(slugBtn);
+
+        // Private email pill (mailto + copy)
         if (item.author_email) {
-          const email = document.createElement("span");
-          email.className = "badge";
-          email.textContent = item.author_email;
-          meta.appendChild(email);
+          const emailPill = document.createElement("span");
+          emailPill.className = "meta-pill-email";
+          emailPill.title = "Private email (never shown publicly)";
+
+          if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item.author_email)) {
+            const mailLink = document.createElement("a");
+            mailLink.href = `mailto:${item.author_email}`;
+            mailLink.append(icon(ICONS.mail));
+            const emailText = document.createElement("span");
+            emailText.textContent = item.author_email;
+            mailLink.append(emailText);
+            emailPill.append(mailLink);
+          } else {
+            emailPill.append(icon(ICONS.mail));
+            const emailText = document.createElement("span");
+            emailText.textContent = item.author_email;
+            emailPill.append(emailText);
+          }
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "copy-mini";
+          copyBtn.title = "Copy email";
+          copyBtn.setAttribute("aria-label", `Copy email ${item.author_email}`);
+          copyBtn.append(icon(ICONS.copy));
+          copyBtn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(item.author_email);
+              toast("Email copied to clipboard");
+            } catch {
+              toast("Could not copy email", true);
+            }
+          });
+          emailPill.append(copyBtn);
+          pills.append(emailPill);
         }
+
         if (item.parent_id) {
           const reply = document.createElement("span");
-          reply.className = "badge";
-          reply.textContent = `reply to #${item.parent_id}`;
-          meta.appendChild(reply);
+          reply.className = "meta-pill reply";
+          reply.append(icon(ICONS.corner));
+          const replyText = document.createElement("span");
+          replyText.textContent = `Reply to #${item.parent_id}`;
+          reply.append(replyText);
+          pills.append(reply);
         }
+
+        info.append(authorLine, pills);
+        authorBlock.append(avatar, info);
+
+        const idTag = document.createElement("span");
+        idTag.className = "comment-id";
+        idTag.textContent = `#${item.id}`;
+
+        header.append(authorBlock, idTag);
 
         const body = document.createElement("p");
-        body.className = "body";
+        body.className = "comment-body";
         body.textContent = item.body;
 
-        const actions = document.createElement("div");
-        actions.className = "actions";
+        main.append(header, body);
+
+        const footer = document.createElement("div");
+        footer.className = "comment-footer";
+
+        const leftActions = document.createElement("div");
+        leftActions.className = "action-group";
         if (item.status !== "approved") {
-          actions.appendChild(makeButton("Approve", () => updateStatus(item.id, "approved"), "primary"));
+          leftActions.append(makeActionButton("Approve", ICONS.check, () => updateStatus(item, "approved", article), "btn-approve"));
         }
         if (item.status !== "pending") {
-          actions.appendChild(makeButton("Pending", () => updateStatus(item.id, "pending")));
+          leftActions.append(makeActionButton("Pending", ICONS.clock, () => updateStatus(item, "pending", article), "btn-warning-subtle"));
         }
         if (item.status !== "spam") {
-          actions.appendChild(makeButton("Spam", () => updateStatus(item.id, "spam")));
+          leftActions.append(makeActionButton("Spam", ICONS.flag, () => updateStatus(item, "spam", article), "btn-spam-subtle"));
         }
-        actions.appendChild(makeButton("Delete", () => removeComment(item.id), "danger"));
 
-        article.append(meta, body, actions);
+        const deleteBtn = makeActionButton("Delete", ICONS.trash, () => openDeleteModal(item, article), "btn-danger-subtle");
+        footer.append(leftActions, deleteBtn);
+
+        article.append(main, footer);
         return article;
       }
 
-      async function loadComments({ append = false } = {}) {
+      async function loadComments({ append = false, fromAuth = false } = {}) {
         if (loading) return;
         if (!getToken()) {
-          listEl.replaceChildren();
-          loadMoreBtn.hidden = true;
-          setStatus("Enter your admin token to load comments.", true);
+          showAuthView("Please enter your admin token.");
           return;
         }
 
         loading = true;
-        if (!append) {
+        refreshBtn.classList.add("is-spinning");
+        refreshBtn.disabled = true;
+        if (fromAuth) saveTokenBtn.disabled = true;
+        if (append) {
+          loadMoreBtn.disabled = true;
+          loadMoreBtn.textContent = "Loading...";
+        } else {
           nextCursor = null;
           shown = 0;
+          loadMoreBtn.hidden = true;
+          if (!authView.hidden) {
+            authError.hidden = true;
+          } else {
+            renderSkeletons();
+          }
+          setStatus("Loading comments...");
         }
-        setStatus("Loading...");
 
         try {
           const params = new URLSearchParams({ status: currentStatus, limit: String(PAGE_SIZE) });
@@ -203,75 +1988,122 @@
           const data = await request(`/api/admin/comments?${params}`);
           const comments = data.comments || [];
 
+          showWorkspace();
+
           if (!append) listEl.replaceChildren();
-          for (const item of comments) listEl.appendChild(renderComment(item));
+          const frag = document.createDocumentFragment();
+          for (const item of comments) frag.append(renderComment(item));
+          listEl.append(frag);
 
           shown += comments.length;
           nextCursor = data.next_cursor || null;
           loadMoreBtn.hidden = !nextCursor;
 
-          if (!shown) {
-            const empty = document.createElement("p");
-            empty.className = "empty";
-            empty.textContent = currentQuery
-              ? `No ${currentStatus} comments matching "${currentQuery}".`
-              : `No ${currentStatus} comments.`;
-            listEl.appendChild(empty);
-          }
-
-          setStatus(
-            `${shown} ${currentStatus} comment${shown === 1 ? "" : "s"}` +
-            (currentQuery ? ` matching "${currentQuery}"` : "") +
-            (nextCursor ? " (more available)." : ".")
-          );
+          if (!shown) renderEmptyState();
+          updateSummaryStatus();
         } catch (err) {
-          if (!append) listEl.replaceChildren();
-          loadMoreBtn.hidden = true;
-          const message = err.message === "Unauthorized."
-            ? "Invalid or missing admin token."
-            : err.message;
-          setStatus(message, true);
+          if (err.status === 401) {
+            sessionStorage.removeItem("admin_token");
+            showAuthView("Invalid admin token. Please check and try again.");
+            return;
+          }
+          if (fromAuth) {
+            sessionStorage.removeItem("admin_token");
+            showAuthView(err.message);
+            return;
+          }
+          if (!append) {
+            showWorkspace();
+            listEl.replaceChildren();
+            loadMoreBtn.hidden = true;
+          }
+          setStatus(err.message, true);
+          toast(err.message, true);
         } finally {
           loading = false;
+          refreshBtn.classList.remove("is-spinning");
+          refreshBtn.disabled = false;
+          saveTokenBtn.disabled = false;
+          loadMoreBtn.disabled = false;
+          loadMoreBtn.textContent = "Load more comments";
         }
       }
 
-      document.getElementById("save-token").addEventListener("click", () => {
-        sessionStorage.setItem("admin_token", getToken());
-        loadComments();
+      /* ---------- Event Listeners ---------- */
+      toggleTokenBtn.addEventListener("click", () => {
+        const showing = tokenInput.type === "text";
+        tokenInput.type = showing ? "password" : "text";
+        eyeOpen.toggleAttribute("hidden", !showing);
+        eyeClosed.toggleAttribute("hidden", showing);
+        toggleTokenBtn.setAttribute("aria-label", showing ? "Show admin token" : "Hide admin token");
+        toggleTokenBtn.title = showing ? "Show token" : "Hide token";
       });
 
-      document.getElementById("clear-token").addEventListener("click", () => {
+      authForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const token = getToken();
+        if (!token) {
+          showAuthView("Please paste your ADMIN_TOKEN to continue.");
+          tokenInput.focus();
+          return;
+        }
+        sessionStorage.setItem("admin_token", token);
+        loadComments({ fromAuth: true });
+      });
+
+      clearTokenBtn.addEventListener("click", () => {
         sessionStorage.removeItem("admin_token");
         tokenInput.value = "";
+        tokenInput.type = "password";
+        eyeOpen.toggleAttribute("hidden", false);
+        eyeClosed.toggleAttribute("hidden", true);
+        toggleTokenBtn.setAttribute("aria-label", "Show admin token");
+        toggleTokenBtn.title = "Show token";
         listEl.replaceChildren();
         loadMoreBtn.hidden = true;
-        setStatus("Token cleared.");
+        currentQuery = "";
+        searchInput.value = "";
+        updateSearchClearVisibility();
+        showAuthView();
+        toast("Session locked and token cleared");
+        tokenInput.focus();
       });
+
+      function updateSearchClearVisibility() {
+        clearSearchBtn.hidden = !searchInput.value;
+      }
 
       function applySearch() {
         currentQuery = searchInput.value.trim();
+        updateSearchClearVisibility();
         loadComments();
       }
 
       document.getElementById("search").addEventListener("click", applySearch);
+      searchInput.addEventListener("input", updateSearchClearVisibility);
       searchInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
           event.preventDefault();
           applySearch();
+        } else if (event.key === "Escape") {
+          searchInput.blur();
         }
       });
-      document.getElementById("clear-search").addEventListener("click", () => {
+
+      clearSearchBtn.addEventListener("click", () => {
         searchInput.value = "";
         currentQuery = "";
+        updateSearchClearVisibility();
         loadComments();
+        searchInput.focus();
       });
 
-      document.getElementById("refresh").addEventListener("click", () => loadComments());
+      refreshBtn.addEventListener("click", () => loadComments());
       loadMoreBtn.addEventListener("click", () => loadComments({ append: true }));
 
       for (const btn of tabButtons) {
         btn.addEventListener("click", () => {
+          if (currentStatus === btn.dataset.status && !loading) return;
           currentStatus = btn.dataset.status;
           for (const other of tabButtons) {
             other.setAttribute("aria-pressed", String(other === btn));
@@ -280,8 +2112,47 @@
         });
       }
 
-      if (getToken()) loadComments();
-      else setStatus("Enter your admin token to load comments.", true);
+      deleteCancelBtn.addEventListener("click", () => {
+        pendingDelete = null;
+        deleteDialog.close();
+      });
+      deleteConfirmBtn.addEventListener("click", confirmDelete);
+      deleteDialog.addEventListener("cancel", () => {
+        pendingDelete = null;
+      });
+      deleteDialog.addEventListener("click", (event) => {
+        if (event.target === deleteDialog) {
+          pendingDelete = null;
+          deleteDialog.close();
+        }
+      });
+
+      /* Theme toggle refreshes deterministic avatar hues */
+      themeToggle.addEventListener("click", refreshAvatarThemes);
+
+      /* Keyboard shortcuts */
+      document.addEventListener("keydown", (event) => {
+        if (workspace.hidden || deleteDialog.open) return;
+        const tag = (event.target && event.target.tagName) || "";
+        const isTyping = tag === "INPUT" || tag === "TEXTAREA" || event.target.isContentEditable;
+        if (isTyping) return;
+        if (event.key === "/" && !event.metaKey && !event.ctrlKey) {
+          event.preventDefault();
+          searchInput.focus();
+        } else if (event.key === "r" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+          event.preventDefault();
+          loadComments();
+        }
+      });
+
+      /* Init */
+      updateSearchClearVisibility();
+      if (getToken()) {
+        showWorkspace();
+        loadComments();
+      } else {
+        showAuthView();
+      }
     })();
   </script>
 </body>
